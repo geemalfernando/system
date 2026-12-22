@@ -1,103 +1,93 @@
-# Car Sale CLI
+# Lion Car Sale Manager
 
-Simple Python CLI to record car sales, edit entries, and print receipts.
+[![CI](https://github.com/geemalfernando/system/actions/workflows/ci.yml/badge.svg)](https://github.com/geemalfernando/system/actions/workflows/ci.yml)
 
-Usage
+A small business app for a used-car dealer. It tracks vehicles from shipping to stock to sale, records expenses and documents for each vehicle, prints sale receipts, and keeps track of the tax owed on each sale. It runs as a Flask web app, as a macOS desktop app, or as a simple command-line tool.
 
-1. Ensure you have Python 3 installed.
-2. Run:
+Live demo: https://system-five-zeta.vercel.app
+
+## Features
+
+- **Vehicles:** add vehicles, follow them through shipping, inventory and sold, and move them into inventory when they arrive.
+- **Expenses and documents:** add expenses to a vehicle with an optional receipt scan, and upload other documents (PDF or image).
+- **Sales and receipts:** sell a vehicle, record the price and tax rate, and open a printable receipt.
+- **Tax tracking:** tax is due 30 days after a sale and can be paid in parts. `/tax` lists what's owed, `/tax/monthly` gives a monthly document you can print or save as PDF, `/tax/monthly.csv` exports it, and `/reports/taxes` shows a monthly chart.
+- **Storage:** a local JSON file by default, or MongoDB.
+
+## Tech stack
+
+- Python 3, Flask, Jinja templates
+- Local JSON storage or MongoDB (`pymongo`)
+- pywebview and PyInstaller for the desktop app
+- Vercel (`api/index.py`) for hosting
+
+## Getting started
+
+```bash
+git clone https://github.com/geemalfernando/system.git
+cd system
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+python server.py
+```
+
+Open http://127.0.0.1:5000.
+
+### Configuration
+
+All settings live in `.env` (see [`.env.example`](.env.example)):
+
+| Name | Default | Purpose |
+| --- | --- | --- |
+| `STORAGE_BACKEND` | `local` | `local` for a JSON file, `mongo` for MongoDB |
+| `APP_DATA_DIR` | `~/.lion_car_sale` | Where `data.json` and uploads live |
+| `DATABASE_URL` | empty | MongoDB connection string, only for `mongo` |
+| `UPLOAD_FOLDER` | `~/.lion_car_sale/uploads` | Where receipt and document scans are saved |
+| `MAX_CONTENT_LENGTH_MB` | `25` | Upload size limit |
+
+### Desktop app (macOS)
+
+```bash
+python -m pip install -r requirements-desktop.txt
+python desktop.py
+```
+
+To build a `.app`:
+
+```bash
+pyinstaller --windowed --name LionCarSale desktop.py --add-data "templates:templates" --add-data "static:static"
+open dist/LionCarSale.app
+```
+
+### Command-line version
+
+`app.py` is the original CLI. It saves to `sales.json` and supports new sale, edit sale, list sales and view receipt.
 
 ```bash
 python3 app.py
 ```
 
-Commands
-
-- `New sale` — enter buyer and car details, price and tax rate; saves to `sales.json` and prints a receipt.
-- `Edit sale` — pick a receipt by ID and edit fields (defaults are shown).
-- `List sales` — show saved sales with IDs.
-- `View receipt` — print a formatted receipt for a saved sale.
-
-Files
-
-- `app.py`: the CLI program
-- `sales.json`: data file where sales are stored
-
-If you want, I can add a simple GUI or export receipts to PDF next.
-
-Web version (Flask)
-
-1. Create/activate a virtualenv (recommended):
+## Tests
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python -m pip install pytest
+python -m pytest
 ```
 
-2. Install dependencies (into the same Python you’ll run):
+The smoke tests render every main page with local storage in a temporary folder.
 
-```bash
-python -m pip install -r requirements.txt
+## Project structure
+
+```text
+.
+├── server.py          Flask web app (routes, tax logic)
+├── storage_local.py   JSON file storage
+├── templates/         Jinja pages
+├── static/            CSS and JS
+├── desktop.py         Desktop wrapper
+├── app.py             Original CLI
+├── api/index.py       Vercel entry
+└── tests/             Smoke tests
 ```
-
-If you see `ModuleNotFoundError: No module named 'flask'`, you’re likely running `server.py` outside the virtualenv—use `python server.py` after activating, or `.venv/bin/python server.py`.
-
-3. Run the web server (defaults to local storage):
-
-```bash
-python server.py
-```
-
-4. Open http://127.0.0.1:5000 in your browser.
-
-MongoDB (optional)
-
-- Copy `.env.example` to `.env`, set `STORAGE_BACKEND=mongo`, and add your own `DATABASE_URL`.
-
-```bash
-cp .env.example .env
-# In .env:
-STORAGE_BACKEND=mongo
-DATABASE_URL="mongodb+srv://<username>:<password>@<cluster>/<database>?retryWrites=true&w=majority"
-python server.py
-```
-
-Uploads
-
-- Expense receipts: when adding an expense, you can upload a receipt scan (PDF or image).
-- Vehicle documents: upload any other scans (PDF or image) from the vehicle page.
-- Files are stored locally in `~/.lion_car_sale/uploads/` by default (configurable via `UPLOAD_FOLDER` in `.env`).
-
-Reports
-
-- Monthly tax chart: open `/reports/taxes` (tax can be recorded as partial payments after the due date, 30 days after the sale).
-- Monthly tax document: open `/tax` → “Monthly doc” to view, print/save PDF, or download CSV for a month.
-
-Desktop app (macOS)
-
-1. Install desktop dependencies:
-
-```bash
-source .venv/bin/activate
-python -m pip install -r requirements-desktop.txt
-```
-
-2. Run the desktop app:
-
-```bash
-python desktop.py
-```
-
-Build a `.app` (optional)
-
-```bash
-source .venv/bin/activate
-python -m pip install -r requirements-desktop.txt
-pyinstaller --windowed --name LionCarSale desktop.py --add-data "templates:templates" --add-data "static:static"
-open dist/LionCarSale.app
-```
-
-Local storage
-
-- Default storage is local: data is saved to `~/.lion_car_sale/data.json` (set `STORAGE_BACKEND=local` and `APP_DATA_DIR` in `.env`).
-- To use MongoDB instead, set `STORAGE_BACKEND=mongo` and provide `DATABASE_URL`.
